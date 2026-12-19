@@ -114,13 +114,22 @@ describe("eval argument validator", () => {
 		}
 	});
 
+	it("reports an unsupported run language with a non-execution teaching example", () => {
+		for (const lang of ["sh", "bash", "rb"]) {
+			const message = failureMessage(tool, { ...run, language: lang });
+			expect(message).toContain("eval call was NOT executed (invalid arguments)");
+			expect(message).toContain(`got ${JSON.stringify(lang)}`);
+			expect(message).toContain('tool.bash');
+			expect(message).toContain('"language":"js"');
+		}
+	});
+
 	it("reports every other invalid call with the generic validator's exact message", () => {
 		const invalid: JsonObject[] = [
 			{ action: "peek" },
 			{ action: "stop" },
 			{ action: "list", reset: "x" },
 			{ action: "bogus" },
-			{ ...run, language: "rb" },
 			{ ...run, timeout: "abc" },
 		];
 		for (const args of invalid) {

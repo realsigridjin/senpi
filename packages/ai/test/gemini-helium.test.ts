@@ -38,14 +38,19 @@ describe("Gemini Helium catalog and generation metadata", () => {
 		expect(getSupportedThinkingLevels(openrouter)).toEqual(["minimal", "low", "medium", "high", "xhigh"]);
 	});
 
-	it("treats gemini-helium as generation 4+ for thought signatures, tool calls, and discrete thinking levels", () => {
-		for (const id of ["gemini-helium", "models/gemini-helium", "google/gemini-helium", "google-gemini-helium", "gemini-helium-latest"]) {
+	it("treats gemini-helium consistently as generation 4+ for thought signatures, tool calls, and discrete thinking levels", () => {
+		for (const id of [
+			"gemini-helium",
+			"models/gemini-helium",
+			"google/gemini-helium",
+			"google-gemini-helium",
+			"gemini-live-helium",
+			"gemini-helium-latest",
+		]) {
 			expect(getGeminiMajorVersion(id)).toBe(4);
 			expect(requiresThoughtSignatureReplay(id)).toBe(true);
 			expect(requiresToolCallId(id)).toBe(true);
 			expect(supportsGoogleStrictToolSampling(id)).toBe(true);
-		}
-		for (const id of ["gemini-helium", "models/gemini-helium", "google/gemini-helium", "gemini-helium-latest"]) {
 			expect(isGoogleGeneration4OrLaterModelId(id)).toBe(true);
 			expect(usesGoogleThinkingLevel({ id })).toBe(true);
 		}

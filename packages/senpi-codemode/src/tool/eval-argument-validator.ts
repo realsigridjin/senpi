@@ -1,7 +1,12 @@
 import { type JsonObject, registerToolArgumentValidator, validateToolArguments } from "@earendil-works/pi-ai";
 import type { TSchema } from "typebox";
 import { EVAL_LANGUAGE_INFERRED_KEY, inferEvalLanguage, markEvalLanguageFilled } from "./eval-language-inference.ts";
-import { type EvalRunField, evalRunFieldRequiredMessage, normalizeEvalSummary } from "./eval-request.ts";
+import {
+	type EvalRunField,
+	evalInvalidLanguageMessage,
+	evalRunFieldRequiredMessage,
+	normalizeEvalSummary,
+} from "./eval-request.ts";
 import type { EvalLanguage } from "./types.ts";
 
 type EvalArgumentValidator = Parameters<typeof registerToolArgumentValidator>[1];
@@ -29,6 +34,11 @@ export function registerEvalArgumentValidator(schema: TSchema, languages: readon
 		const missing = missingRunFieldErrors(value, languages);
 		if (missing.length > 0) {
 			validate.errors = missing;
+			return false;
+		}
+		const invalidLanguage = invalidRunLanguageError(value, languages);
+		if (invalidLanguage !== undefined) {
+			validate.errors = [invalidLanguage];
 			return false;
 		}
 		let coerced: unknown;
@@ -77,6 +87,17 @@ function missingRunFieldErrors(value: unknown, languages: readonly EvalLanguage[
 		message: evalRunFieldRequiredMessage(field, languages),
 		params: { missingProperty: field },
 	}));
+}
+
+function invalidRunLanguageError(value: unknown, languages: readonly EvalLanguage[]): EvalArgumentError | undefined {
+	if (!isRecord(value) || (value.action !== undefined && value.action !== "run")) return undefined;
+	if (typeof value.language === "string" && languages.includes(value.language as EvalLanguage)) return undefined;
+	return {
+		instancePath: "/language",
+		keyword: "enum",
+		message: evalInvalidLanguageMessage(value.language, languages),
+		params: { allowedValues: [...languages] },
+	};
 }
 
 function isMissing(field: EvalRunField, value: unknown): boolean {

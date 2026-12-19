@@ -2,6 +2,7 @@ import type { Api, Model, ThinkingLevelMap } from "./types.ts";
 
 // `gemini` may follow a vendor prefix or path segment (`google-gemini-4-neon`, `models/gemini-3-pro`).
 // Gemini Helium is a Generation 4+ successor to Gemini 4 Hydrogen whose id carries no numeric major version.
+// Keep one unified matcher across major-version, generation-4+, and thinking-level inference checks.
 const GEMINI_HELIUM_ID = /(?:^|[^a-z0-9])gemini(?:-live)?-helium(?:$|[^a-z0-9])/;
 
 export function getGeminiMajorVersion(modelId: string): number | undefined {
@@ -53,18 +54,17 @@ const GEMINI_HELIUM_THINKING_LEVEL_MAP: ThinkingLevelMap = {
 
 /** A complete id or a `models/`-style namespace, generation 4 or later, then the end or a `-` suffix. */
 const GENERATION_4_ID = /(?:^|\/)gemini-(?:[4-9]|[1-9]\d)(?:\.\d+)?(?:-|$)/;
-const GEMINI_HELIUM_GENERATION_ID = /(?:^|\/)gemini-helium(?:-|$)/;
 
 export function isGoogleGeneration4OrLaterModelId(modelId: string): boolean {
 	const lower = modelId.toLowerCase();
-	return GENERATION_4_ID.test(lower) || GEMINI_HELIUM_GENERATION_ID.test(lower);
+	return GENERATION_4_ID.test(lower) || GEMINI_HELIUM_ID.test(lower);
 }
 
 /** The level map for a generation-4-or-later row that ships none; generated metadata always wins. */
 export function inferGoogleThinkingLevelMap<TApi extends Api>(model: Model<TApi>): ThinkingLevelMap | undefined {
 	if (model.thinkingLevelMap !== undefined) return model.thinkingLevelMap;
 	if (GOOGLE_THINKING_APIS.includes(model.api)) {
-		if (GEMINI_HELIUM_GENERATION_ID.test(model.id.toLowerCase())) {
+		if (GEMINI_HELIUM_ID.test(model.id.toLowerCase())) {
 			return GEMINI_HELIUM_THINKING_LEVEL_MAP;
 		}
 		if (isGoogleGeneration4OrLaterModelId(model.id)) {

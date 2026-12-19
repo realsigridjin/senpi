@@ -51,8 +51,8 @@ export function parseEvalRequest(
 	const inference = params.language === undefined ? inferEvalLanguage(params.code, enabledLanguages) : undefined;
 	const language: unknown = inference?.language ?? params.language;
 	if (language === undefined) throw new TypeError(evalRunFieldRequiredMessage("language", enabledLanguages));
-	if (!isEvalLanguage(language))
-		throw new TypeError(`eval run language must be one of: ${enabledLanguages.join(", ")}`);
+	if (!isEvalLanguage(language) || !enabledLanguages.includes(language))
+		throw new TypeError(evalInvalidLanguageMessage(language, enabledLanguages));
 	const inferredBy: EvalLanguageInferenceBasis | undefined =
 		inference?.basis ??
 		(wasEvalLanguageFilled(params) && isEvalLanguageInferenceBasis(params[EVAL_LANGUAGE_INFERRED_KEY])
@@ -103,14 +103,22 @@ function isEvalLanguage(value: unknown): value is EvalToolInput["language"] {
 
 export type EvalRunField = "language" | "code" | "summary";
 
+/** Teaching error when a run call supplies an unsupported language (rejected before any code or shell command runs). */
+export function evalInvalidLanguageMessage(received: unknown, languages: readonly EvalLanguage[]): string {
+	const shellHint = languages.includes("js")
+		? ' To run shell commands, pass language "js" with tool.bash, e.g. {"language":"js","summary":"run shell command","code":"display(await tool.bash({command: \'...\' }));"}.'
+		: "";
+	return `eval call was NOT executed (invalid arguments): eval run language must be one of: ${languages.join(", ")} (got ${JSON.stringify(received)}).${shellHint}`;
+}
+
 /** The teaching error for a run call missing one of its fields, shared by argument validation and execution. */
 export function evalRunFieldRequiredMessage(field: EvalRunField, languages: readonly EvalLanguage[]): string {
 	switch (field) {
 		case "language":
-			return `eval run requires language: one of ${languages.map((language) => `"${language}"`).join(", ")}`;
+			return `eval call was NOT executed (missing arguments): eval run requires language: one of ${languages.map((language) => `"${language}"`).join(", ")} (e.g. {"language":"js","summary":"run shell command","code":"display(await tool.bash({command: '...' }));"})`;
 		case "code":
-			return "eval run requires code: the cell body to execute, verbatim";
+			return "eval call was NOT executed (missing arguments): eval run requires code: the cell body to execute, verbatim";
 		case "summary":
-			return "eval run requires summary (one line in the user's language): what you are working on and for what purpose";
+			return "eval call was NOT executed (missing arguments): eval run requires summary (one line in the user's language): what you are working on and for what purpose";
 	}
 }

@@ -4,11 +4,13 @@ import { createEvalTool } from "../src/tool/eval-tool.ts";
 import type { EvalLanguage } from "../src/tool/types.ts";
 import { FakeKernel, FakeManager, fakeExtensionContext, result } from "./eval/fakes.ts";
 
-const LANGUAGE_TEACHING_ERROR = 'eval run requires language: one of "js", "py", "rb", "jl"';
-const THREE_LANGUAGE_TEACHING_ERROR = 'eval run requires language: one of "js", "py", "rb"';
-const DEFAULT_ENABLED_LANGUAGE_TEACHING_ERROR = 'eval run requires language: one of "js", "py"';
-const INVALID_LANGUAGE_ERROR = "eval run language must be one of: js, py, rb, jl";
-const CODE_TEACHING_ERROR = "eval run requires code: the cell body to execute, verbatim";
+const SHELL_EXAMPLE =
+	'{"language":"js","summary":"run shell command","code":"display(await tool.bash({command: \'...\' }));"}';
+const LANGUAGE_TEACHING_ERROR = `eval call was NOT executed (missing arguments): eval run requires language: one of "js", "py", "rb", "jl" (e.g. ${SHELL_EXAMPLE})`;
+const THREE_LANGUAGE_TEACHING_ERROR = `eval call was NOT executed (missing arguments): eval run requires language: one of "js", "py", "rb" (e.g. ${SHELL_EXAMPLE})`;
+const DEFAULT_ENABLED_LANGUAGE_TEACHING_ERROR = `eval call was NOT executed (missing arguments): eval run requires language: one of "js", "py" (e.g. ${SHELL_EXAMPLE})`;
+const INVALID_LANGUAGE_ERROR = `eval call was NOT executed (invalid arguments): eval run language must be one of: js, py, rb, jl (got "python"). To run shell commands, pass language "js" with tool.bash, e.g. ${SHELL_EXAMPLE}.`;
+const CODE_TEACHING_ERROR = "eval call was NOT executed (missing arguments): eval run requires code: the cell body to execute, verbatim";
 const LANGUAGE_SCHEMA_DESCRIPTION =
 	"REQUIRED for run. Kernel that runs the cell; each language keeps its own persistent state across eval calls.";
 const CODE_SCHEMA_DESCRIPTION = "REQUIRED for run. Cell body, verbatim.";
@@ -105,7 +107,19 @@ describe("parseEvalRequest language and code enforcement", () => {
 	it("lists only the enabled languages when a run names an unknown language", () => {
 		expect(
 			parseError({ language: "python", code: "print(1)", summary: "run with an unknown language" }, ["js"]).message,
-		).toBe("eval run language must be one of: js");
+		).toBe(
+			`eval call was NOT executed (invalid arguments): eval run language must be one of: js (got "python"). To run shell commands, pass language "js" with tool.bash, e.g. ${SHELL_EXAMPLE}.`,
+		);
+	});
+
+	it("teaches shell invocation via js tool.bash when called with language sh", () => {
+		const msg = parseError({ language: "sh", code: "ls", summary: "list files" }, ["js", "py"]).message;
+		expect(msg).toContain("NOT executed");
+		expect(msg).toContain('got "sh"');
+		expect(msg).toContain('tool.bash');
+		expect(msg).toContain('"language":"js"');
+		expect(msg).toContain('"summary"');
+		expect(msg).toContain('"code"');
 	});
 
 	it("throws an actionable error when a run omits code", () => {
