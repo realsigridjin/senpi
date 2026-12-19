@@ -3508,6 +3508,86 @@ async function generateModels() {
 	);
 	allModels.push(...getBaiModels());
 
+	// Add Gemini Helium until models.dev includes it.
+	const geminiHeliumThinkingLevelMap = {
+		off: null,
+		minimal: "minimal" as const,
+		low: "low" as const,
+		medium: "medium" as const,
+		high: "high" as const,
+		xhigh: "xhigh" as const,
+		max: null,
+	};
+	if (!allModels.some((model) => model.provider === "google" && model.id === "gemini-helium")) {
+		allModels.push({
+			id: "gemini-helium",
+			name: "Gemini Helium",
+			api: "google-generative-ai",
+			provider: "google",
+			baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+			reasoning: true,
+			thinkingLevelMap: geminiHeliumThinkingLevelMap,
+			input: ["text", "image"],
+			cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
+			contextWindow: 1048576,
+			maxTokens: 65536,
+			inputLimits: {
+				maxRequestBytes: 20971520,
+				images: {
+					maxPerRequest: 3600,
+					resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 },
+				},
+			},
+		});
+	}
+	if (!allModels.some((model) => model.provider === "google-vertex" && model.id === "gemini-helium")) {
+		allModels.push({
+			id: "gemini-helium",
+			name: "Gemini Helium",
+			api: "google-vertex",
+			provider: "google-vertex",
+			baseUrl: "https://{location}-aiplatform.googleapis.com",
+			reasoning: true,
+			thinkingLevelMap: geminiHeliumThinkingLevelMap,
+			input: ["text", "image"],
+			cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0 },
+			contextWindow: 1048576,
+			maxTokens: 65536,
+			inputLimits: {
+				images: {
+					resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 },
+				},
+			},
+		});
+	}
+	if (!allModels.some((model) => model.provider === "openrouter" && model.id === "google/gemini-helium")) {
+		allModels.push({
+			id: "google/gemini-helium",
+			name: "Google: Gemini Helium",
+			api: "openai-completions",
+			provider: "openrouter",
+			baseUrl: "https://openrouter.ai/api/v1",
+			reasoning: true,
+			thinkingLevelMap: geminiHeliumThinkingLevelMap,
+			input: ["text", "image"],
+			cost: { input: 1.5, output: 7.5, cacheRead: 0.075, cacheWrite: 0.083333 },
+			contextWindow: 1048576,
+			maxTokens: 65536,
+			compat: {
+				supportsDeveloperRole: false,
+				thinkingFormat: "openrouter",
+				supportsStrictMode: true,
+				cacheControlFormat: "anthropic",
+				sendSessionAffinityHeaders: true,
+			},
+			inputLimits: {
+				images: {
+					resize: { maxWidth: 2000, maxHeight: 2000, maxBytes: 4718592, jpegQuality: 80 },
+				},
+			},
+		});
+	}
+
 	// Add Claude Opus 5.5 until models.dev includes it.
 	// https://platform.claude.com/docs/en/models/opus-5-5/overview
 	if (!allModels.some((model) => model.provider === "anthropic" && model.id === "claude-opus-5-5")) {
